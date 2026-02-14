@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 
 import { UNIT_STORAGE_KEY, type UnitSystem } from "@/lib/units";
 
@@ -13,25 +13,24 @@ type UnitsContextValue = {
 const UnitsContext = createContext<UnitsContextValue | undefined>(undefined);
 
 export function UnitsProvider({ children }: { children: React.ReactNode }) {
-  const [units, setUnitsState] = useState<UnitSystem>("metric");
-
-  useEffect(() => {
-    const stored = window.localStorage.getItem(UNIT_STORAGE_KEY) as UnitSystem | null;
-    if (stored === "metric" || stored === "imperial") {
-      setUnitsState(stored);
+  const [units, setUnitsState] = useState<UnitSystem>(() => {
+    if (typeof window === "undefined") {
+      return "metric";
     }
-  }, []);
+    const stored = window.localStorage.getItem(UNIT_STORAGE_KEY) as UnitSystem | null;
+    return stored === "metric" || stored === "imperial" ? stored : "metric";
+  });
 
-  const setUnits = (nextUnits: UnitSystem) => {
+  const setUnits = useCallback((nextUnits: UnitSystem) => {
     setUnitsState(nextUnits);
     window.localStorage.setItem(UNIT_STORAGE_KEY, nextUnits);
-  };
+  }, []);
 
-  const toggleUnits = () => {
+  const toggleUnits = useCallback(() => {
     setUnits(units === "metric" ? "imperial" : "metric");
-  };
+  }, [setUnits, units]);
 
-  const value = useMemo(() => ({ units, setUnits, toggleUnits }), [units]);
+  const value = useMemo(() => ({ units, setUnits, toggleUnits }), [setUnits, toggleUnits, units]);
 
   return <UnitsContext.Provider value={value}>{children}</UnitsContext.Provider>;
 }

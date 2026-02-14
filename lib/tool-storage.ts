@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 const FAVORITES_KEY = "coachcraft-favorites";
 const RECENT_KEY = "coachcraft-recent";
@@ -24,13 +24,11 @@ function readArray(key: string): string[] {
 }
 
 export function useFavoriteTools() {
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const [favorites, setFavorites] = useState<string[]>(() =>
+    typeof window === "undefined" ? [] : readArray(FAVORITES_KEY),
+  );
 
-  useEffect(() => {
-    setFavorites(readArray(FAVORITES_KEY));
-  }, []);
-
-  const toggleFavorite = (slug: string) => {
+  const toggleFavorite = useCallback((slug: string) => {
     setFavorites((current) => {
       const next = current.includes(slug)
         ? current.filter((item) => item !== slug)
@@ -38,7 +36,7 @@ export function useFavoriteTools() {
       window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(next));
       return next;
     });
-  };
+  }, []);
 
   const isFavorite = useMemo(() => {
     const favoriteSet = new Set(favorites);
@@ -49,19 +47,17 @@ export function useFavoriteTools() {
 }
 
 export function useRecentTools() {
-  const [recent, setRecent] = useState<string[]>([]);
+  const [recent, setRecent] = useState<string[]>(() =>
+    typeof window === "undefined" ? [] : readArray(RECENT_KEY),
+  );
 
-  useEffect(() => {
-    setRecent(readArray(RECENT_KEY));
-  }, []);
-
-  const addRecentTool = (slug: string) => {
+  const addRecentTool = useCallback((slug: string) => {
     setRecent((current) => {
       const next = [slug, ...current.filter((item) => item !== slug)].slice(0, 6);
       window.localStorage.setItem(RECENT_KEY, JSON.stringify(next));
       return next;
     });
-  };
+  }, []);
 
   return { recent, addRecentTool };
 }
